@@ -291,7 +291,7 @@ class TicTacToe(Game[tuple[str,...]]):
         # utility score
         if self.is_terminal(current_state):
             w = self.winner(current_state)
-            if w == self.empty:
+            if w is None or w == self.empty:
                 # game over but no winner
                 return 0
             else:
