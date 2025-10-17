@@ -1,3 +1,4 @@
+import sys
 from abc import ABC, abstractmethod
 from typing import Generic
 from random import choice
@@ -93,7 +94,15 @@ class MinimaxAgent(Agent):
         :return: Action to take in the current game state.
         """
         # TODO: Implement this method
-        return [0, choice(game.actions(current_state))]
+        if game.is_terminal(current_state) or depth > self.depth_limit:
+            return game.utility(current_state, self.player), None
+        v = -float("inf")
+        for action in game.actions(current_state):
+            next_state = game.result(current_state, action)
+            v2, a2 = self.min_value(game, next_state, depth + 1)
+            if v2 > v:
+                v, move = v2, action
+        return v, move
 
     def min_value(self, game: Game, current_state: T, depth: int) -> [float, str]:
         """
@@ -105,7 +114,15 @@ class MinimaxAgent(Agent):
         :return: Action to take in the current game state.
         """
         # TODO: Implement this method
-        return [0, choice(game.actions(current_state))]
+        if game.is_terminal(current_state) or depth > self.depth_limit:
+            return game.utility(current_state, self.player), None
+        v = float("inf")
+        for action in game.actions(current_state):
+            next_state = game.result(current_state, action)
+            v2, a2 = self.max_value(game, next_state, depth + 1)
+            if v2 < v:
+                v, move = v2, action
+        return v, move
 
     def __str__(self):
         return "Minimax depth: "+str(self.depth_limit)
@@ -140,7 +157,12 @@ class AlphaBetaAgent(Agent):
         """
 
         self.player = game.to_move(current_state)
-        value, action = self.max_value(game, current_state, 1, float('-inf'), float('+inf'))
+        if self.player is None:
+            # Fallback — assume the next to move is X or the one with fewer marks
+            x_count = current_state.count('X')
+            o_count = current_state.count('O')
+            self.player = 'X' if x_count == o_count else 'O'
+        value, action = self.max_value(game, current_state, 0, float('-inf'), float('inf'))
         return action
 
     def max_value(self, game: Game, current_state: T, depth: int,
@@ -156,7 +178,18 @@ class AlphaBetaAgent(Agent):
         :return: Action to take in the current game state.
         """
         # TODO: Implement this method
-        return [0, choice(game.actions(current_state))]
+        if depth >= self.depth_limit or game.is_terminal(current_state):
+            return game.utility(current_state, self.player), None
+        v = float('-inf')
+        move = None
+        for action in game.actions(current_state):
+            v2, a2 = self.min_value(game, game.result(current_state, action), depth + 1, alpha, beta)
+            if v2 > v:
+                v, move = v2, action
+            alpha = max(alpha, v)
+            if v >= beta:
+                break
+        return v, move
 
 
     def min_value(self, game: Game, current_state: T, depth: int,
@@ -172,7 +205,18 @@ class AlphaBetaAgent(Agent):
         :return: Action to take in the current game state.
         """
         # TODO: Implement this method
-        return [0, choice(game.actions(current_state))]
+        if depth >= self.depth_limit or game.is_terminal(current_state):
+            return game.utility(current_state, self.player), None
+        v = float('inf')
+        move = None
+        for action in game.actions(current_state):
+            v2, a2 = self.max_value(game, game.result(current_state, action), depth + 1, alpha, beta)
+            if v2 < v:
+                v, move = v2, action
+            beta = min(beta, v)
+            if v <= alpha:
+                break
+        return v, move
 
     def __str__(self):
         return "AlphaBeta depth: "+str(self.depth_limit)

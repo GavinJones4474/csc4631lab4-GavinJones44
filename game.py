@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+import numpy as np
 from abc import ABC, abstractmethod
 from typing import TypeVar, Generic
 
@@ -268,9 +269,32 @@ class TicTacToe(Game[tuple[str,...]]):
             # TODO Implemented code to produce an estimated utility for non-terminal states.
             #  You MUST add comments that describe what you algorithm for generating the
             #  estimated utility is doing.
+            opponent = self.p1 if player == self.p2 else self.p2
+            board = [current_state[i:i + 3] for i in range(0, 9, 3)]
 
+            # All rows, columns, diagonals
+            lines = []
+            lines.extend(board)  # rows
+            lines.extend(zip(*board))  # columns
+            lines.append([board[i][i] for i in range(3)])  # main diagonal
+            lines.append([board[i][2 - i] for i in range(3)])  # anti-diagonal
 
-            return random.uniform(-0.5, 0.5)
+            player1, player2 = 0, 0  # weighted scores
+
+            for line in lines:
+                if opponent in line and player in line:
+                    continue  # blocked line
+                if line.count(player) == 2 and line.count(self.empty) == 1:
+                    player1 += 3
+                elif line.count(player) == 1 and line.count(self.empty) == 2:
+                    player1 += 1
+                elif line.count(opponent) == 2 and line.count(self.empty) == 1:
+                    player2 += 3
+                elif line.count(opponent) == 1 and line.count(self.empty) == 2:
+                    player2 += 1
+
+            score = player1 - player2
+            return max(-1, min(1, score / 12))  # normalize
 
     def utility(self, current_state: tuple[str,...], player: str) -> float:
         """
